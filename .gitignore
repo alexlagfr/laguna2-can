@@ -2,3 +2,23 @@ __pycache__/
 *.pyc
 *.log
 !examples/*.log
+
+# écran et appli : fichiers générés ou privés
+.pio/
+.build/
+.venv*/
+firmware/captures/
+firmware/backup/
+firmware/src/assets/car_mesh.h
+firmware/src/assets/car_sprites.h
+firmware/src/assets/car_anim.bin
+firmware/tools/model_src/
+autoradio/.gradle/
+autoradio/build/
+autoradio/app/build/
+autoradio/app/.cxx/
+autoradio/local.properties
+autoradio/ha.properties
+autoradio/app/src/main/cpp/assets/car_mesh.h
+autoradio/app/src/main/assets/firmware.bin
+*.apk

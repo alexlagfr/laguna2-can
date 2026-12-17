@@ -1,0 +1,93 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Émulateur Laguna Cockpit</title>
+<style>
+body{margin:0;padding:14px;background:#14171d;color:#e6e9ef;font:14px system-ui,sans-serif}
+.wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+canvas{width:1024px;max-width:100%;background:#000;border-radius:8px}
+.col{width:400px} .main{flex:1 1 600px;min-width:0;max-width:1024px} #cmd{max-width:100%;box-sizing:border-box}
+fieldset{border:1px solid #333b48;border-radius:8px;margin:0 0 10px;padding:8px 10px}
+legend{color:#8b95a7;padding:0 6px}
+button,select{background:#252b36;color:inherit;border:1px solid #3a4250;border-radius:6px;padding:6px 9px;margin:2px;cursor:pointer}
+button.on{background:#1f7a4a;border-color:#2fbf71} button:disabled{opacity:.35;cursor:default}
+label{display:flex;align-items:center;gap:8px;margin:4px 0}
+label span:first-child{width:110px} input[type=range]{flex:1} label span:last-child{width:52px;text-align:right}
+pre{background:#0b0d11;padding:8px;border-radius:6px;height:130px;overflow:auto;font-size:11px;white-space:pre-wrap}
+a{color:#6db3ff} .perf{font-size:16px;margin:8px 0}
+</style></head><body>
+<div class="wrap"><div class="main">
+<canvas id="c" width="1024" height="600"></canvas>
+<div class="perf" id="perf">connexion…</div>
+<div>
+ <label><span>Vitesse simulée</span><select id="vit"></select></label>
+ <button data-act="bouton=1">Bouton de page</button>
+ <button data-act="page=0">Accueil</button><button data-act="page=1">Conduite</button><button data-act="page=2">Voiture</button>
+ <button data-act="voix=1">Bouton volant</button>
+ <a id="tel" href="#" target="_blank">Ouvrir la page du téléphone (réglages, CAN)</a>
+</div>
+<pre id="serie"></pre>
+<input id="cmd" placeholder="commande série : STAT, PAGE 2, HTTP GET /api/telemetry…" style="width:420px">
+</div>
+<div class="col">
+<fieldset><legend>Scénarios</legend><button id="auto">Conduite automatique</button>
+ <select id="log"></select><button id="rejeu">Rejouer ce journal</button></fieldset>
+<fieldset><legend>Moteur et roulage</legend>
+ <button data-k="contact">Contact (CAN)</button><button data-k="neutral">Point mort</button><button data-k="reverse">Marche arrière</button>
+ <div id="ranges"></div></fieldset>
+<fieldset><legend>Ouvrants</legend><button data-k="doorFL">Porte cond.</button><button data-k="doorFR">Porte pass.</button><button data-k="doorRL">Arr. gauche</button><button data-k="doorRR">Arr. droite</button><button data-k="hood" title="Pas de trame connue pour le capot" disabled>Capot</button><button data-k="trunk">Coffre</button></fieldset>
+<fieldset><legend>Feux et freins</legend><button data-k="turnL">◀ Cligno</button><button data-k="turnR">Cligno ▶</button><button data-k="hazard">Warning</button>
+ <button data-k="pos">Veilleuses</button><button data-k="low">Croisement</button><button data-k="high">Route</button><button data-k="fogF">AB avant</button><button data-k="fogR">AB arrière</button>
+ <button data-k="brake">Frein</button><button data-k="handbrake">Frein à main</button></fieldset>
+<fieldset><legend>Habitacle</legend><button data-k="belt">Ceinture bouclée</button><button data-k="locked">Portes verrouillées</button></fieldset>
+<fieldset><legend>Régulateur</legend><select id="cruise"><option value="0">Désactivé</option><option value="1">Régulateur prêt</option><option value="2">Régulateur actif</option><option value="3">Régulateur en pause</option><option value="4">Limiteur prêt</option><option value="5">Limiteur actif</option><option value="6">Limiteur en pause</option></select></fieldset>
+<fieldset><legend>iPhone</legend><button id="iphone">Connecté</button></fieldset>
+</div></div>
+<script>
+const $=i=>document.getElementById(i),post=u=>fetch(u,{method:'POST'});
+const car={contact:1,belt:1,fuel:14,rpm:850,speed:0,coolant:85,throttle:0,steer:0,cruiseSpd:90,flasher:700,cruise:0};
+const ranges=[['speed','Vitesse km/h',0,210,1],['rpm','Régime tr/min',0,7000,10],['coolant','Eau °C',0,130,1],['throttle','Papillon %',0,100,1],['steer','Volant °',-450,450,5],['cruiseSpd','Consigne km/h',30,180,5],['flasher','Cligno voiture ms',0,1000,50],['fuel','Réservoir L',0,68,1]];
+$('ranges').innerHTML=ranges.map(([k,n,a,b,s])=>`<label><span>${n}</span><input type="range" id="r_${k}" min="${a}" max="${b}" step="${s}" value="${car[k]}"><span id="v_${k}">${car[k]}</span></label>`).join('');
+function set(o){Object.assign(car,o);post('/voiture?'+new URLSearchParams(o));show()}
+function show(){document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',!!car[b.dataset.k]));
+ ranges.forEach(([k])=>{$('r_'+k).value=car[k];$('v_'+k).textContent=Math.round(car[k])});$('cruise').value=car.cruise}
+ranges.forEach(([k])=>$('r_'+k).oninput=e=>set({[k]:+e.target.value}));
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>set({[b.dataset.k]:car[b.dataset.k]?0:1}));
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>post('/action?'+b.dataset.act));
+$('cruise').onchange=e=>set({cruise:+e.target.value});
+$('cmd').onkeydown=e=>{if(e.key==='Enter'){post('/action?'+new URLSearchParams({serie:e.target.value}));e.target.value=''}};
+let phone=false;$('iphone').onclick=()=>{phone=!phone;$('iphone').classList.toggle('on',phone);post('/action?iphone='+(phone?1:0))};
+$('rejeu').onclick=()=>post('/action?'+new URLSearchParams({rejeu:$('rejeu').dataset.on?'':$('log').value}));
+
+// conduite automatique : accélère sur les 5 rapports, freine, clignote, recommence
+let timer=null;
+$('auto').onclick=()=>{
+ if(timer){clearInterval(timer);timer=null;$('auto').classList.remove('on');return}
+ $('auto').classList.add('on');let v=0,g=1,brake=0,t=0;const k=[8.5,15.3,21.6,29.3,34.7];
+ timer=setInterval(()=>{t+=.1;
+  if(!brake){v+=(1.6-g*.22);if(v/k[g-1]*1000>3800&&g<5)g++;if(v>=110)brake=1}
+  else{v-=1.8;while(g>1&&v/k[g-1]*1000<1600)g--;if(v<=0){v=0;brake=0;g=1}}
+  set({speed:Math.round(v),rpm:Math.round(Math.max(850,v/k[g-1]*1000)),throttle:brake?0:55,brake:brake,
+       turnR:brake&&v<45?1:0,turnL:!brake&&v<25&&t>5?1:0,low:1,steer:Math.round(60*Math.sin(t/3))});
+ },100)};
+
+// vitesse : facteur d'attente par rapport au PC
+const SPEEDS=[['Vitesse de la carte',null],['2 × plus rapide que la carte',.5],['Vitesse du PC',0]];
+let base=null;
+const sel=$('vit');SPEEDS.forEach((s,i)=>sel.add(new Option(s[0],i)));
+sel.onchange=()=>{const m=SPEEDS[sel.value][1];post('/action?vitesse='+Math.round(m===null?base:base*m))};
+
+$('tel').href='http://127.0.0.1:'+(+location.port+1);
+const ctx=$('c').getContext('2d'),img=ctx.createImageData(1024,600),px=new Uint32Array(img.data.buffer);
+const lut=new Uint32Array(65536);for(let c=0;c<65536;c++){const r=(c>>11)*255/31|0,g=((c>>5)&63)*255/63|0,b=(c&31)*255/31|0;lut[c]=0xff000000|b<<16|g<<8|r}
+let n=0;
+async function screen(){try{const r=await fetch('/ecran?n='+n);if(r.status===200){const a=await r.arrayBuffer();n=new Uint32Array(a,0,1)[0];
+ const s=new Uint16Array(a,4);for(let i=0;i<px.length;i++)px[i]=lut[s[i]];ctx.putImageData(img,0,0)}}catch(e){await new Promise(f=>setTimeout(f,500))}requestAnimationFrame(screen)}
+let last=0,lastT=0;
+async function state(){try{const s=await(await fetch('/etat')).json(),t=performance.now();
+ const fps=lastT?(s.images-last)*1000/(t-lastT):0;last=s.images;lastT=t;
+ if(base===null)base=s.facteur;
+ $('perf').textContent=`${fps.toFixed(0)} images/s · dernière image ${s.ms} ms · la plus lente ${s.max} ms · rétroéclairage ${s.lum} %`;
+ $('c').style.filter=`brightness(${.35+.65*s.lum/100})`;
+ if($('log').options.length!==s.logs.length)s.logs.forEach(l=>$('log').add(new Option(l,l)));
+ $('rejeu').dataset.on=s.rejeu;$('rejeu').textContent=s.rejeu?'Arrêter le rejeu':'Rejouer ce journal';
+ $('serie').textContent=s.serie.join('\n')}catch(e){$('perf').textContent='émulateur arrêté'}setTimeout(state,500)}
+set(car);screen();state();
+</script></body></html>

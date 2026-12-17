@@ -1,0 +1,6 @@
+.pio/
+.venv/
+.build/
+captures/
+backup/
+__pycache__/

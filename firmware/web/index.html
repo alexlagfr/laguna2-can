@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Laguna Cockpit</title>
+<style>
+:root{--bg:#07090d;--card:#151b26;--edge:#2a3444;--txt:#f0f4fa;--mut:#808ea4;--acc:#ffcd00;--ok:#28de78;--bad:#ff3640}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,system-ui,sans-serif;padding:0 12px 86px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 2px}
+h1{font-size:17px;margin:0;letter-spacing:.04em}
+h2{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px;margin-bottom:12px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0d1119;border-top:1px solid var(--edge);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:16px 0;border-radius:0}
+nav button.on{background:none;color:var(--acc);font-weight:700}
+button,select,input{font:inherit;color:var(--txt);background:#222b3a;border:1px solid var(--edge);border-radius:10px;padding:10px 12px}
+button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+input[type=range]{width:100%;padding:0;background:none;border:0;accent-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
+label select,label input{display:block;width:100%;margin-top:3px}
+.val{background:#0d1119;border-radius:12px;padding:10px;text-align:center}
+.val b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.val span{color:var(--mut);font-size:11px}
+img{width:100%;border-radius:10px;display:block;background:#000;min-height:80px}
+img[hidden]{display:none}
+#live{width:100%;margin-bottom:0}
+section{display:none}section.on{display:block}
+table{width:100%;border-collapse:collapse;font:13px ui-monospace,monospace}
+td{padding:4px 2px;border-bottom:1px solid var(--edge);white-space:nowrap}
+td i{font-style:normal;display:inline-block;width:2.1ch;margin-right:.35ch;border-radius:3px}
+.hot{background:var(--bad)}.warm{background:#8a5a00}.noise{color:#566074}
+.scroll{overflow-x:auto}
+small{color:var(--mut)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:5px;background:var(--bad);margin-right:6px}
+.dot.ok{background:var(--ok)}
+</style>
+</head>
+<body>
+<header><h1>LAGUNA COCKPIT</h1><div><span class="dot" id="dot"></span><span id="status">…</span></div></header>
+
+<section id="s-live" class="on">
+  <div class="card"><h2>Écran de la voiture</h2><img id="mirror" alt="" hidden>
+    <div class="row"><button id="live">Voir l'écran en direct</button></div>
+    <div class="row" style="margin-top:10px" id="pages"><button data-p="0">Accueil</button><button data-p="1">Conduite</button><button data-p="2">Voiture</button><button data-p="3">Carburant</button></div></div>
+  <div class="card grid" id="values"></div>
+  <div class="card"><h2>Musique</h2><div id="track"><small>iPhone non connecté</small></div>
+    <div class="row" style="margin-top:8px"><button data-media="4">⏮</button><button data-media="2">⏯</button><button data-media="3">⏭</button></div></div>
+</section>
+
+<section id="s-set">
+  <div class="card"><h2>Affichage</h2>
+    <label>Thème<select id="themeIndex"><option value="0">Renault Sport (jaune)</option><option value="1">Alpine (bleu)</option><option value="2">Trophy (rouge)</option><option value="3">Cyan</option></select></label>
+    <label>Page au démarrage<select id="startPage"><option value="0">Accueil</option><option value="1">Conduite</option><option value="2">Voiture</option><option value="3">Carburant</option></select></label>
+    <label>Page Voiture : vue arrière à partir de <b data-for="rearViewKmh"></b> km/h (0 = jamais)<input type="range" id="rearViewKmh" min="0" max="130" step="5"></label>
+    <label>Luminosité jour <b data-for="brightness"></b><input type="range" id="brightness" min="10" max="100"></label>
+    <label>Luminosité phares allumés <b data-for="brightnessLightsOn"></b><input type="range" id="brightnessLightsOn" min="5" max="100"></label>
+  </div>
+  <div class="card"><h2>Alertes en 3D</h2>
+    <div class="row"><button id="popupDoors">Ouvrants</button><button id="popupLights">Feux</button><button id="popupReverse">Marche AR</button></div></div>
+  <div class="card"><h2>Compte-tours</h2>
+    <label>Passage de rapport <b data-for="shiftRpm"></b><input type="range" id="shiftRpm" min="1500" max="7000" step="100"></label>
+    <label>Préavis orange avant <b data-for="warnOffset"></b><input type="range" id="warnOffset" min="0" max="2000" step="100"></label>
+    <label>Zone rouge <b data-for="redlineRpm"></b><input type="range" id="redlineRpm" min="3000" max="7000" step="100"></label>
+  </div>
+  <div class="card"><h2>Aides à la conduite</h2>
+    <label>Moteur froid : zone rouge à <b data-for="coldRpm"></b> tr/min (0 = jamais)<input type="range" id="coldRpm" min="0" max="5000" step="100"></label>
+    <label>Moteur froid sous <b data-for="coldTemp"></b> °C<input type="range" id="coldTemp" min="30" max="90" step="5"></label>
+    <label>Flèche « rapport supérieur » dès <b data-for="adviceRpm"></b> tr/min (0 = jamais)<input type="range" id="adviceRpm" min="0" max="4500" step="100"></label>
+    <div class="row"><button id="safetyAlerts">Alertes en roulant</button><button id="tripSummary">Résumé de trajet</button></div>
+    <div class="row"><button id="popupBelt">Bandeau ceinture</button><button id="popupLock">Bandeau verrouillage</button></div>
+    <div class="row"><span id="totalInfo">Moyenne depuis la remise à zéro : —</span><button id="totalReset">Remettre à zéro</button></div>
+    <label>Étalonnage consommation : <b data-for="fuelUl"></b> µL par pas (plus haut = conso affichée plus forte)<input type="range" id="fuelUl" min="40" max="160" step="1"></label>
+  </div>
+  <div class="card"><h2>Rapports de boîte</h2>
+    <small>Pour chaque vitesse : le régime lu au compte-tours à la vitesse indiquée (0 = rapport absent). Plus simple : roule sur un rapport stable, embrayage relâché, et le passager appuie sur « Mesurer » sur sa ligne.</small>
+    <div id="gearNow" class="val" style="margin:10px 0"></div>
+    <div id="gears"></div>
+    <div class="row" style="margin-top:10px"><button id="gearReset">Remettre les valeurs d'origine (5 vitesses)</button></div></div>
+  <div class="card"><h2>Cadrans de la page Conduite</h2><div class="grid2" id="slots"></div><small>Colonne de gauche : 1, 3, 5. Colonne de droite : 2, 4, 6.</small></div>
+  <div class="card"><h2>Cadrage dans la casquette</h2>
+    <label>Marge gauche <b data-for="marginLeft"></b><input type="range" id="marginLeft" min="0" max="120"></label>
+    <label>Marge droite <b data-for="marginRight"></b><input type="range" id="marginRight" min="0" max="120"></label>
+    <label>Marge haute <b data-for="marginTop"></b><input type="range" id="marginTop" min="0" max="100"></label>
+    <label>Marge basse <b data-for="marginBottom"></b><input type="range" id="marginBottom" min="0" max="100"></label>
+  </div>
+</section>
+
+<section id="s-can">
+  <div class="card"><h2>Trouver un capteur</h2>
+    <small>1. Sans rien toucher, apprendre le « bruit » 10 s. 2. Lancer l'action, actionner le bouton ou la commande, puis arrêter. Seuls les bits modifiés par l'action restent.</small>
+    <div class="row" style="margin-top:10px"><button id="lNoise">1. Apprendre le bruit</button><button id="lAction">2. Action</button><button id="lStop">Arrêter</button></div>
+    <div id="found" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Boîte noire</h2>
+    <small>Enregistre tous les changements pendant que tu roules.</small>
+    <div class="row" style="margin-top:10px"><button id="recOn">● Enregistrer</button><button id="recOff">Arrêter</button><button id="recGet">Télécharger</button></div>
+    <div id="recInfo"></div></div>
+  <div class="card"><h2>Trames en direct <small id="canInfo"></small></h2>
+    <div class="row"><button id="freeze">Figer</button><button id="clear">Vider</button><button id="reset">Relancer le CAN</button></div>
+    <div class="scroll"><table id="frames"></table></div></div>
+  <div class="card"><h2>Capteurs personnalisés</h2><div id="chans"></div>
+    <div class="grid2">
+      <label>Emplacement<select id="c-idx"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option><option value="5">6</option></select></label>
+      <label>Nom<input id="c-name" maxlength="23"></label>
+      <label>ID CAN (hexa)<input id="c-id" placeholder="5EC"></label>
+      <label>Octet (0-7)<input id="c-off" type="number" value="0" min="0" max="7"></label>
+      <label>Format<select id="c-type"><option value="0">8 bits</option><option value="1">16 bits (poids fort d'abord)</option><option value="2">16 bits (poids faible d'abord)</option><option value="3">8 bits signé</option><option value="4">16 bits signé</option></select></label>
+      <label>Unité<input id="c-unit" maxlength="9"></label>
+      <label>Multiplier par<input id="c-fac" type="number" step="any" value="1"></label>
+      <label>Ajouter<input id="c-add" type="number" step="any" value="0"></label>
+      <label>Minimum<input id="c-min" type="number" step="any" value="0"></label>
+      <label>Maximum<input id="c-max" type="number" step="any" value="100"></label>
+      <label>Afficher dans<select id="c-slot"><option value="-1">— ne pas changer</option><option value="0">Cadran 1</option><option value="1">Cadran 2</option><option value="2">Cadran 3</option><option value="3">Cadran 4</option><option value="4">Cadran 5</option><option value="5">Cadran 6</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="c-save">Enregistrer le capteur</button></div></div>
+</section>
+
+<section id="s-sim">
+  <div class="card"><h2>Simuler sur l'écran</h2><small>Sans effet sur la voiture. Retour au réel après 2 minutes.</small>
+    <div class="grid" id="simBtns" style="margin-top:10px"></div>
+    <label>Vitesse <b id="v-speed">0</b> km/h<input type="range" id="sim-speed" min="0" max="220" value="0"></label>
+    <label>Régime <b id="v-rpm">850</b> tr/min<input type="range" id="sim-rpm" min="0" max="7000" step="50" value="850"></label>
+    <div class="row" style="margin-top:10px"><button id="simReset">Revenir au réel</button></div></div>
+</section>
+
+<nav><button data-s="live" class="on">Direct</button><button data-s="set">Réglages</button><button data-s="can">CAN</button><button data-s="sim">Simulation</button></nav>
+
+<script>
+const $=id=>document.getElementById(id), all=q=>document.querySelectorAll(q);
+const api=async(u,body,method)=>{const o=body!==undefined?{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{method:method||'GET'};const r=await fetch(u,o);return r.json()};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tab='live', settings=null, frozen=false, live=false;
+
+all('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.s;all('nav button').forEach(x=>x.classList.toggle('on',x===b));all('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+tab));scrollTo(0,0);if(tab==='set'||tab==='can')loadSettings();if(tab==='can')loadChans()});
+
+// ---- direct
+function mirror(){const i=$('mirror');if(!live||tab!=='live'||document.hidden)return setTimeout(mirror,700);i.onload=i.onerror=()=>setTimeout(mirror,1500);i.src='/screen.bmp?'+Date.now()}
+async function poll(){
+  try{
+    const t=await api('/api/telemetry');
+    $('dot').classList.toggle('ok',t.can);$('status').textContent=t.sim?'simulation':t.can?t.fps+' trames/s':'CAN muet';
+    const v=[['Vitesse',t.speed,'km/h'],['Régime',t.rpm,'tr/min'],['Eau',t.coolant,'°C'],['Papillon',t.tps,'%'],['Volant',Math.round(t.steer),'°'],['Régul.',t.cruiseSpd||'—','km/h']];
+    $('values').innerHTML=v.map(x=>`<div class="val"><span>${x[0]}</span><b>${t.can?x[1]:'—'}</b><span>${x[2]}</span></div>`).join('');
+    all('#pages button').forEach(b=>b.classList.toggle('on',+b.dataset.p===t.page));
+    $('track').innerHTML=t.media.connected?`<b>${esc(t.media.title||'Aucune lecture')}</b><br><small>${esc(t.media.artist)}</small>`:'<small>iPhone non connecté</small>';
+    $('gearNow').textContent=t.can?`${t.speed} km/h · ${t.rpm} tr/min → rapport ${t.gear||'—'}`:'CAN muet';
+    $('totalInfo').textContent='Moyenne depuis la remise à zéro : '+(t.totalKm>=1?(t.totalLitres*100/t.totalKm).toFixed(1)+' L/100 sur '+t.totalKm.toFixed(0)+' km':'—');
+    $('recInfo').textContent=t.recCount?`${t.rec?'Enregistrement… ':''}${t.recCount} changements`:'';
+  }catch(e){$('dot').classList.remove('ok');$('status').textContent='écran injoignable'}
+  setTimeout(poll,700);
+}
+all('#pages button').forEach(b=>b.onclick=()=>api('/api/page?p='+b.dataset.p));
+all('[data-media]').forEach(b=>b.onclick=()=>fetch('/api/media?cmd='+b.dataset.media,{method:'POST'}));
+
+// la copie d'écran charge la carte et peut faire trembler la dalle : seulement à la demande
+$('live').onclick=()=>{live=!live;$('live').classList.toggle('on',live);$('mirror').hidden=!live};
+
+// ---- réglages
+$('totalReset').onclick=async()=>{if(confirm('Remettre à zéro la moyenne de consommation ?'))await api('/api/trip/reset',{})};
+const ranges=['fuelUl','coldRpm','coldTemp','adviceRpm','rearViewKmh','brightness','brightnessLightsOn','shiftRpm','warnOffset','redlineRpm','marginLeft','marginRight','marginTop','marginBottom'];
+const label=k=>{const e=document.querySelector(`[data-for="${k}"]`);if(e)e.textContent=$(k).value};
+// mêmes plages que l'écran (decode.cpp), exprimées en km/h à 3000 tr/min
+function showRanges(){
+  const r=settings.gearRpm.map((v,i)=>v?settings.gearSpeed[i]*1000/v:0),used=r.filter(x=>x).sort((a,b)=>a-b);
+  all('[data-range]').forEach(e=>{const i=+e.dataset.range,x=r[i];if(!x)return e.textContent='';
+    const k=used.indexOf(x),lo=k?Math.sqrt(used[k-1]*x):x*.75,hi=k<used.length-1?Math.sqrt(used[k+1]*x):x*1.25;
+    e.textContent=`affiché de ${Math.round(lo*3)} à ${Math.round(hi*3)} km/h à 3000 tr/min`});
+}
+async function loadSettings(){
+  settings=await api('/api/settings');
+  [...ranges,'themeIndex','startPage'].forEach(k=>{$(k).value=settings[k];label(k)});
+  ['popupDoors','popupLights','popupReverse','safetyAlerts','tripSummary','popupBelt','popupLock'].forEach(k=>$(k).classList.toggle('on',settings[k]));
+  $('gears').innerHTML=settings.gearRpm.map((v,i)=>`<div class="row" style="margin-top:8px"><span style="flex:2">${i?i+1+'e':'1re'} <small>à ${settings.gearSpeed[i]} km/h</small></span><input type="number" inputmode="numeric" data-gear="${i}" value="${v}" min="0" max="7000" step="50" style="width:0"><button data-cal="${i+1}">Mesurer</button></div><small data-range="${i}"></small>`).join('');
+  showRanges();
+  all('[data-gear]').forEach(e=>e.onchange=async()=>{await api('/api/settings',{gearRpm:[...all('[data-gear]')].map(x=>+x.value||0)});loadSettings()});
+  all('[data-cal]').forEach(b=>b.onclick=async()=>{const r=await fetch('/api/gear/calibrate?g='+b.dataset.cal,{method:'POST'});if(!r.ok)return alert('Mesure impossible : il faut rouler (8 km/h minimum), un rapport engagé.');loadSettings()});
+  $('slots').innerHTML=settings.gaugeSlots.map((v,i)=>`<label>Cadran ${i+1}<select data-slot="${i}">${settings.sensors.map(s=>`<option value="${s.id}" ${s.id===v?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`).join('');
+  all('[data-slot]').forEach(s=>s.onchange=()=>api('/api/settings',{gaugeSlots:[...all('[data-slot]')].map(x=>+x.value)}));
+}
+ranges.forEach(k=>{$(k).oninput=()=>label(k);$(k).onchange=()=>api('/api/settings',{[k]:+$(k).value})});
+['themeIndex','startPage'].forEach(k=>$(k).onchange=()=>api('/api/settings',{[k]:+$(k).value}));
+['popupDoors','popupLights','popupReverse','safetyAlerts','tripSummary','popupBelt','popupLock'].forEach(k=>$(k).onclick=async()=>{const on=!$(k).classList.contains('on');$(k).classList.toggle('on',on);await api('/api/settings',{[k]:on})});
+
+$('gearReset').onclick=async()=>{if(!confirm('Effacer tes mesures ?'))return;await api('/api/settings',{gearRpm:[2360,2610,2780,2730,2880,0]});loadSettings()};
+
+// ---- CAN
+const hx=(n,w=2)=>n.toString(16).toUpperCase().padStart(w,'0');
+const bytes=s=>s.match(/../g)||[];
+async function sniff(){
+  if(tab==='can'&&!document.hidden&&!frozen){
+    try{
+      const d=await api('/api/can/sniffer');d.entries.sort((a,b)=>a.id-b.id);
+      all('#lNoise')[0].classList.toggle('on',d.phase===1);$('lAction').classList.toggle('on',d.phase===2);
+      $('canInfo').textContent=d.entries.length+' identifiants';
+      $('frames').innerHTML=d.entries.map(e=>{const nz=bytes(e.noise);return `<tr><td>${hx(e.id,3)}</td><td>${bytes(e.data).map((b,i)=>{const a=e.age[i];const c=nz[i]!=='00'?'noise':a>=0&&a<700?'hot':a>=0&&a<2500?'warm':'';return `<i class="${c}">${b}</i>`}).join('')}</td><td><small>${e.dt} ms</small></td></tr>`}).join('');
+      const found=[];
+      d.entries.forEach(e=>{const act=bytes(e.act),nz=bytes(e.noise),data=bytes(e.data);act.forEach((a,i)=>{const bits=parseInt(a,16)&~parseInt(nz[i],16)&255;if(bits)found.push(`<tr><td>${hx(e.id,3)}</td><td>octet ${i}</td><td>masque 0x${hx(bits)}</td><td>maintenant ${data[i]}</td></tr>`)})});
+      $('found').innerHTML=found.length?`<b>${found.length} piste(s)</b><div class="scroll"><table>${found.join('')}</table></div>`:'';
+    }catch(e){}
+  }
+  setTimeout(sniff,400);
+}
+const learn=p=>{frozen=false;$('freeze').classList.remove('on');fetch('/api/can/learn?phase='+p,{method:'POST'})};
+$('lNoise').onclick=()=>learn('noise');$('lAction').onclick=()=>learn('action');$('lStop').onclick=()=>learn('off');
+$('freeze').onclick=()=>{frozen=!frozen;$('freeze').classList.toggle('on',frozen)};
+$('clear').onclick=()=>fetch('/api/can/clear',{method:'POST'});
+$('reset').onclick=()=>fetch('/api/can/reset',{method:'POST'});
+$('recOn').onclick=()=>fetch('/api/rec?on=1',{method:'POST'});
+$('recOff').onclick=()=>fetch('/api/rec?on=0',{method:'POST'});
+$('recGet').onclick=()=>location.href='/api/rec.log';
+
+async function loadChans(){
+  const c=await api('/api/custom_channels');
+  $('chans').innerHTML=c.filter(x=>x.enabled).map(x=>`<div class="row"><span><b>${esc(x.name)}</b> <small>${hx(x.canId,3)}[${x.byteOffset}]</small></span><span>${x.valid?+x.value.toFixed(2):'—'} ${esc(x.unit)}</span><button data-del="${x.idx}" style="flex:0">✕</button></div>`).join('');
+  all('[data-del]').forEach(b=>b.onclick=async()=>{await fetch('/api/custom_channels?idx='+b.dataset.del,{method:'DELETE'});loadChans();loadSettings()});
+}
+$('c-save').onclick=async()=>{
+  const id=parseInt($('c-id').value,16);if(!(id>=0&&id<=0x7FF))return alert('ID CAN invalide');
+  await api('/api/custom_channels',{idx:+$('c-idx').value,name:$('c-name').value||'Perso',canId:id,byteOffset:+$('c-off').value,dataType:+$('c-type').value,unit:$('c-unit').value,factor:+$('c-fac').value,offset:+$('c-add').value,minVal:+$('c-min').value,maxVal:+$('c-max').value,assignedSlot:+$('c-slot').value});
+  loadChans();loadSettings();
+};
+
+// ---- simulation
+const sims={doorFL:'Porte cond.',doorFR:'Porte pass.',hood:'Capot',doorRL:'Porte AR G',doorRR:'Porte AR D',trunk:'Coffre',pos:'Veilleuses',low:'Croisement',high:'Route',fogFront:'Antibr. AV',fogRear:'Antibr. AR',hazard:'Détresse',turnL:'Cligno G',turnR:'Cligno D',reverse:'Marche AR',brakePedal:'Frein',handbrake:'Frein à main'};
+const state={};
+const sendSim=()=>api('/api/body/simulate',{...state,speed:+$('sim-speed').value,rpm:+$('sim-rpm').value});
+$('simBtns').innerHTML=Object.entries(sims).map(([k,v])=>`<button data-sim="${k}">${v}</button>`).join('');
+all('[data-sim]').forEach(b=>b.onclick=()=>{const k=b.dataset.sim;state[k]=!state[k];b.classList.toggle('on',state[k]);sendSim()});
+['speed','rpm'].forEach(k=>{$('sim-'+k).oninput=()=>$('v-'+k).textContent=$('sim-'+k).value;$('sim-'+k).onchange=sendSim});
+$('simReset').onclick=()=>{for(const k in state)state[k]=false;all('[data-sim]').forEach(b=>b.classList.remove('on'));api('/api/body/simulate',{reset:true})};
+
+// l'heure du téléphone sert de secours si l'iPhone n'est pas relié en Bluetooth
+const n=new Date();api('/api/time',{h:n.getHours(),m:n.getMinutes(),s:n.getSeconds(),day:n.getDate(),month:n.getMonth()+1,year:n.getFullYear()}).catch(()=>{});
+poll();mirror();sniff();
+</script>
+</body>
+</html>

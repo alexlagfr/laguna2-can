@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="volume_accessibility">Lit le volume affiché par l\'autoradio pour le recopier sur l\'écran du tableau de bord. Ne lit rien d\'autre.</string>
+</resources>

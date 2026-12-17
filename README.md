@@ -12,6 +12,26 @@ vôtre avant de vous y fier.
 - **[esp32_sniffer/](esp32_sniffer/esp32_sniffer.ino)** : renifleur ESP32 en écoute seule.
 - **[tools/](tools/)** : écoute, recherche des octets qui changent, affichage en direct.
 - **[examples/roulage_20s.log](examples/roulage_20s.log)** : 20 secondes enregistrées en roulant.
+- **[firmware/](firmware/)** : l'écran du tableau de bord (ESP32-S3, dalle 800 x 480) qui affiche tout ça.
+- **[autoradio/](autoradio/)** : l'appli lanceur pour l'autoradio Android, reliée en USB à l'écran.
+
+## L'écran et l'autoradio
+
+**Écran ESP32-S3** ([firmware/](firmware/)) : compteur, compte-tours, rapport engagé, carburant et autonomie,
+consommation, régulateur, ouvrants et feux sur une Laguna en 3D animée, température extérieure, musique de l'iPhone
+(Bluetooth AMS), alertes. Il reste en écoute seule sur le CAN. Presque tout se règle depuis l'autoradio : couleur
+d'accent, pages affichées, cases de l'accueil, bandeau du haut, capacité du réservoir, seuils d'alerte, durées.
+Mise à jour du firmware par l'USB de l'autoradio.
+
+**Appli autoradio Android** ([autoradio/](autoradio/)) : lanceur plein écran pour un autoradio Android
+1024 x 600 (MediaTek / AutoChips). Accueil (heure, météo, carburant, conso, moteur, Laguna en 3D qui roule),
+pages Voiture, Carburant, Musique, **CarPlay intégré dans une case** (à côté d'un panneau Laguna, ou en plein
+écran à la bonne résolution), réglages de l'écran, partage de connexion Bluetooth de l'iPhone rétabli tout seul,
+retour au lanceur à la mise du contact.
+
+**Le modèle 3D de la voiture n'est pas fourni** (droits de redistribution) : placez votre propre modèle `.glb`
+dans `firmware/tools/model_src/` et générez les fichiers comme expliqué dans [firmware/README.md](firmware/README.md).
+Sans lui, le firmware et l'appli ne compilent pas.
 
 ## Sécurité
 
@@ -60,7 +80,8 @@ Decoded CAN frames of a Renault Laguna II phase 2 (OBD pins 6/14, 250 kbit/s, 11
 mode: engine speed, speeds, fuel level in litres, fuel flow, odometer, doors, locking, seat belt, lights, handbrake,
 cruise control and more. See [CAN.md](CAN.md) (in French: `oN` = byte N). Never transmit diagnostic requests on this
 bus: it locked the instrument cluster in "NO PROG" twice. Tools are Python 3 without dependencies; the ESP32 sniffer
-is in `esp32_sniffer/`.
+is in `esp32_sniffer/`. The repository also holds the ESP32-S3 dashboard firmware (`firmware/`) and the Android
+head-unit launcher app with embedded CarPlay (`autoradio/`); the 3D car model is not included.
 
 ## Licence
 

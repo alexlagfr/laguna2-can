@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran ESP32 (puce USB-série WCH CH343, 0x1a86) : l'autoradio ouvre l'appli et donne l'accès dès le branchement -->
+<resources>
+    <usb-device vendor-id="6790" />
+</resources>

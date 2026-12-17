@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(laguna3d CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_library(laguna3d SHARED laguna3d.cpp core/car3d.cpp core/gfx.cpp)
+target_compile_options(laguna3d PRIVATE -O3 -ffast-math -Wno-unused-parameter)
+target_link_libraries(laguna3d android jnigraphics log)
